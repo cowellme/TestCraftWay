@@ -12,9 +12,10 @@ namespace Shared.Services
             string? commentContains = null,
             CancellationToken ct = default);
 
-        Task<bool> ChangeOrderStatusAsync(
+        Task<ChangeStatusResult> ChangeOrderStatusAsync(
             Guid orderId,
             OrderStatus targetStatus,
+            EmployeeRole role,
             CancellationToken ct = default);
         Task<List<Order>> GetAllAsync(CancellationToken ct);
         Task<Order?> GetByIdAsync(Guid id, CancellationToken ct);
@@ -55,37 +56,51 @@ namespace Shared.Services
             return [.. orders.Select(o => o.ToSummary())];
         }
 
-        public async Task<bool> ChangeOrderStatusAsync(Guid orderId, OrderStatus targetStatus, CancellationToken ct = default)
+        public async Task<ChangeStatusResult> ChangeOrderStatusAsync(
+            Guid orderId,
+            OrderStatus targetStatus,
+            EmployeeRole role, 
+            CancellationToken ct = default)
+
         {
+            ct.ThrowIfCancellationRequested();
+
+            if (!OrderPermissions.CanChangeStatus(role, targetStatus))
+                return ChangeStatusResult.Forbidden;
+
+            var order = await repository.GetByIdAsync(orderId, ct);
+            if (order is null)
+                return ChangeStatusResult.NotFound;
+
+            ct.ThrowIfCancellationRequested();
+
             try
             {
-                var order = await repository.GetByIdAsync(orderId, ct);
-
-                if (order == null)
-                    throw new InvalidOperationException($"Order with ID {orderId} not found.");
-
                 switch (targetStatus)
                 {
                     case OrderStatus.Confirmed:
                         order.ConfirmOrder();
                         break;
+
                     case OrderStatus.Shipped:
                         order.ShipOrder();
                         break;
+
                     case OrderStatus.Cancelled:
                         order.CancelOrder();
                         break;
+
+                    default:
+                        return ChangeStatusResult.InvalidTransition;
                 }
-
-
-                await repository.UpdateAsync(order, ct);
-                return true;
             }
-            catch (Exception ex)
+            catch (InvalidOperationException)
             {
-                // логирование ошибки, но я не буду оверинжинирить
-                return false;
+                return ChangeStatusResult.InvalidTransition;
             }
+
+            return ChangeStatusResult.Success;
         }
+
     }
 }

@@ -34,46 +34,56 @@ namespace Shared.Models
         public DateTime CreatedAt = DateTime.Now;
         public DateTime UpdatedAt { get; set; } 
         public string CustomerComment { get; set; } = string.Empty;
-
+        private readonly object _statusLock = new();
 
 
         public void CancelOrder()
         {
-            if (Status != OrderStatus.New && Status != OrderStatus.Confirmed)
+            lock (_statusLock)
             {
-                throw new InvalidOperationException(
-                    $"Cannot cancel an order with status {Status}.");
-            }
+                if (Status != OrderStatus.New && Status != OrderStatus.Confirmed)
+                {
+                    throw new InvalidOperationException(
+                        $"Cannot cancel an order with status {Status}.");
+                }
 
-            UpdatedAt = DateTime.Now;
-            Status = OrderStatus.Cancelled;
+                UpdatedAt = DateTime.Now;
+                Status = OrderStatus.Cancelled;
+            }
         }
 
         public void ShipOrder()
         {
-            if (Status == OrderStatus.Confirmed)
+            lock (_statusLock)
             {
+                if (Status == OrderStatus.Confirmed)
+                {
 
-                UpdatedAt = DateTime.Now;
-                Status = OrderStatus.Shipped;
+                    UpdatedAt = DateTime.Now;
+                    Status = OrderStatus.Shipped;
+                }
+                else
+                {
+                    throw new InvalidOperationException($"Cannot ship a order. Order is {Status}");
+                }
             }
-            else
-            {
-                throw new InvalidOperationException($"Cannot ship a order. Order is {Status}");
-            }
+            
         }
 
         public void ConfirmOrder()
         {
-            if(Status == OrderStatus.New)
+            lock (_statusLock)
             {
+                if (Status == OrderStatus.New)
+                {
 
-                UpdatedAt = DateTime.Now;
-                Status = OrderStatus.Confirmed;
-            }
-            else
-            {
-                throw new InvalidOperationException($"Cannot confirm a order. Order is {Status}");
+                    UpdatedAt = DateTime.Now;
+                    Status = OrderStatus.Confirmed;
+                }
+                else
+                {
+                    throw new InvalidOperationException($"Cannot confirm a order. Order is {Status}");
+                }
             }
         }
 

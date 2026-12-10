@@ -26,13 +26,21 @@ namespace Shared.Data
         private readonly ConcurrentDictionary<TKey, TEntity> _store = new();
 
         public Task<List<TEntity>> GetAllAsync(CancellationToken ct = default)
-            => Task.FromResult(_store.Values.ToList());
+        {
+            ct.ThrowIfCancellationRequested();
+            return Task.FromResult(_store.Values.ToList());
+        }
 
         public ValueTask<TEntity?> GetByIdAsync(TKey id, CancellationToken ct = default)
-            => new(_store.GetValueOrDefault(id));
+        {
+            ct.ThrowIfCancellationRequested();
+            return new(_store.GetValueOrDefault(id));
+        }
 
         public Task<TEntity> AddAsync(TEntity entity, CancellationToken ct = default)
         {
+            ct.ThrowIfCancellationRequested();
+
             var key = GetKey(entity);
             _store[key] = entity;
             return Task.FromResult(entity);
@@ -40,15 +48,22 @@ namespace Shared.Data
 
         public Task<bool> UpdateAsync(TEntity entity, CancellationToken ct = default)
         {
+            ct.ThrowIfCancellationRequested();
+
             _store[GetKey(entity)] = entity;
             return Task.FromResult(true);
         }
 
         public Task<bool> DeleteAsync(TKey id, CancellationToken ct = default)
-            => Task.FromResult(_store.TryRemove(id, out _));
+        {
+            ct.ThrowIfCancellationRequested();
+            return Task.FromResult(_store.TryRemove(id, out _));
+        }
 
         public async Task AddRangeAsync(IEnumerable<TEntity> entities, CancellationToken ct = default)
         {
+            ct.ThrowIfCancellationRequested();
+
             await Task.Run(() =>
             {
                 foreach (var entity in entities)
@@ -57,12 +72,6 @@ namespace Shared.Data
                 }
             }, ct);
         }
-
-        // остальные методы (GetPaged, Exists, Count, FirstOrDefault) — по аналогии
-        private static TKey GetKey(TEntity entity)
-            => (TKey)(typeof(TEntity).GetProperty("Id")!.GetValue(entity)!);
+        private static TKey GetKey(TEntity entity) => (TKey)(typeof(TEntity).GetProperty("Id")!.GetValue(entity)!);       
     }
-
 }
-
-

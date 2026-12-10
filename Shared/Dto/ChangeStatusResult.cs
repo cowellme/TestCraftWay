@@ -1,7 +1,10 @@
 ﻿namespace Shared.Dto
 {
-    public class ChangeStatusResult
+    public enum ChangeStatusResult
     {
-
+        Success,
+        Forbidden,
+        NotFound,
+        InvalidTransition
     }
 }

@@ -1,3 +1,5 @@
 <Solution>
   <Project Path="Shared/Shared.csproj" />
+  <Project Path="Shared.Tests/Shared.Tests.csproj" />
+  <Project Path="WebApi/WebApi.csproj" Id="4321c081-2a09-491a-b969-6216b3532892" />
 </Solution>
