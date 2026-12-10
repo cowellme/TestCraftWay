@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Shared.Dto;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Text;
@@ -10,33 +11,33 @@ namespace Shared.Models
         New,
         Confirmed,
         Shipped,
-        Canceled,
+        Cancelled,
     }
 
     public class Order
     {
 
-        public Order(string customerName, decimal? sum = 0, IEnumerable<string>? customerComments = null)
+        public Order(string customerName, decimal? sum = 0, string? customerComments = null)
         {
             if (string.IsNullOrWhiteSpace(customerName))
                 throw new ArgumentException("Укажите имя клиента.", nameof(customerName));
 
             CustomerName = customerName;
-            CustomerComments = customerComments;
+            CustomerComment = customerComments ?? string.Empty;
             Sum = sum;
         }
 
         public Guid Id { get; } = Guid.NewGuid();
         public OrderStatus Status { get; private set; } = OrderStatus.New;
-        public string? CustomerName { get; }
+        public string CustomerName { get; }
         public decimal? Sum { get; set; }
         public DateTime CreatedAt = DateTime.Now;
         public DateTime UpdatedAt { get; set; } 
-        public IEnumerable<string>? CustomerComments { get; set; }
+        public string CustomerComment { get; set; } = string.Empty;
 
 
 
-        public void Cancel()
+        public void CancelOrder()
         {
             if (Status != OrderStatus.New && Status != OrderStatus.Confirmed)
             {
@@ -45,7 +46,7 @@ namespace Shared.Models
             }
 
             UpdatedAt = DateTime.Now;
-            Status = OrderStatus.Canceled;
+            Status = OrderStatus.Cancelled;
         }
 
         public void ShipOrder()
@@ -74,6 +75,17 @@ namespace Shared.Models
             {
                 throw new InvalidOperationException($"Cannot confirm a order. Order is {Status}");
             }
+        }
+
+        public OrderSummary ToSummary()
+        {
+            return new OrderSummary
+            {
+                Id = this.Id,
+                CustomerName = this.CustomerName,
+                Status = this.Status,
+                CustomerComment = this.CustomerComment
+            };
         }
     }
 }
